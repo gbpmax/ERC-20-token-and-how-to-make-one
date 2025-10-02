@@ -1,0 +1,164 @@
+# How to make an ERC-20 token
+
+
+---
+
+## 1. Folder Structure
+
+```
+webcoin/
+ ├─ contracts/
+ │   └─ WebCoin.sol
+ ├─ scripts/
+ │   ├─ deploy.js
+ │   └─ encodeArgs.js (optional)
+ ├─ hardhat.config.js
+ ├─ package.json
+ ├─ package-lock.json
+ ├─ .gitignore
+ └─ .env.example
+```
+
+---
+
+## 2. `.gitignore`
+
+```gitignore
+node_modules/
+.env
+cache/
+artifacts/
+```
+
+
+---
+
+## 3. `.env.example`
+
+```env
+# RPC URL for Sepolia testnet
+SEPOLIA_RPC_URL="https://eth-sepolia.g.alchemy.com/v2/YOUR_ALCHEMY_KEY"
+
+# Private key of deployer wallet (do NOT use your real mainnet private key)
+DEPLOYER_PRIVATE_KEY="0xYOUR_PRIVATE_KEY"
+
+# Etherscan API Key
+ETHERSCAN_API_KEY="YOUR_ETHERSCAN_API_KEY"
+```
+
+* Users can copy this file to `.env` and fill in their own keys.
+
+---
+
+## 4. `hardhat.config.js`
+
+```js
+require('@nomicfoundation/hardhat-toolbox');
+require('dotenv').config();
+
+const { SEPOLIA_RPC_URL, DEPLOYER_PRIVATE_KEY, ETHERSCAN_API_KEY } = process.env;
+
+module.exports = {
+  solidity: '0.8.20',
+  networks: {
+    sepolia: {
+      url: SEPOLIA_RPC_URL,
+      accounts: DEPLOYER_PRIVATE_KEY ? [DEPLOYER_PRIVATE_KEY] : [],
+    },
+  },
+  etherscan: {
+    apiKey: ETHERSCAN_API_KEY || '',
+  },
+};
+```
+
+---
+
+## 5. `contracts/WebCoin.sol`
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+import "@openzeppelin/contracts/access/Ownable.sol";
+
+contract WebCoin is ERC20, Ownable {
+    constructor(uint256 initialSupply) ERC20("WebCoin", "WBC") {
+        _mint(msg.sender, initialSupply);
+    }
+
+    function mint(address to, uint256 amount) external onlyOwner {
+        _mint(to, amount);
+    }
+}
+```
+
+---
+
+## 6. `scripts/deploy.js`
+
+```js
+const { ethers } = require('hardhat');
+
+async function main() {
+  const initialSupply = ethers.parseUnits('1000000', 18); // 1 million tokens
+  const WebCoin = await ethers.getContractFactory('WebCoin');
+  const webcoin = await WebCoin.deploy(initialSupply);
+
+  console.log('WebCoin deployed to:', webcoin.target);
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exitCode = 1;
+});
+```
+
+---
+
+## 7. Optional: `scripts/encodeArgs.js`
+
+```js
+const { ethers } = require('hardhat');
+
+async function main() {
+  const initialSupply = ethers.parseUnits('1000000', 18);
+  const encoded = ethers.AbiCoder.defaultAbiCoder().encode(['uint256'], [initialSupply]);
+  console.log('ABI-encoded constructor argument:');
+  console.log(encoded);
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exitCode = 1;
+});
+```
+
+---
+
+## 8. `package.json` (minimal)
+
+```json
+{
+  "name": "webcoin",
+  "version": "1.0.0",
+  "description": "ERC-20 WebCoin token on Sepolia",
+  "scripts": {
+    "compile": "npx hardhat compile",
+    "deploy": "npx hardhat run scripts/deploy.js --network sepolia"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^3.0.0",
+    "dotenv": "^16.0.0",
+    "hardhat": "^2.17.0"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "^5.0.0"
+  }
+}
+```
+
+---
+
+This setup is now **ready to be pushed to GitHub**. Users can copy `.env.example` to `.env` and fill in their own keys, then compile, deploy, and verify the contract. Everything sensitive (private keys, `.env`) is excluded from the repo.
